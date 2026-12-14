@@ -1,5 +1,5 @@
 {
-  "name": "@ssk_dev/rpiv-todo-lean",
+  "name": "rpiv-todo-lean",
   "version": "2.16.0",
   "type": "module",
   "description": "Lean Pi version of rpiv-todo: the same todo tracking with a much shorter tool prompt.",
@@ -10,11 +10,11 @@
   "author": "kunkun9527",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kunkun9527/rpiv-todo-lean.git"
+    "url": "git+https://github.com/SHAWNSVAN/rpiv-todo-lean.git"
   },
-  "homepage": "https://github.com/kunkun9527/rpiv-todo-lean#readme",
+  "homepage": "https://github.com/SHAWNSVAN/rpiv-todo-lean#readme",
   "bugs": {
-    "url": "https://github.com/kunkun9527/rpiv-todo-lean/issues"
+    "url": "https://github.com/SHAWNSVAN/rpiv-todo-lean/issues"
   },
   "keywords": [
     "pi-package",
@@ -57,5 +57,6 @@
     "extensions": [
       "./index.ts"
     ]
-  }
+  },
+  "private": true
 }

@@ -311,6 +311,59 @@ function handleShortcut(
 	}
 }
 
+// Plan guard (personal): an orchestrator dispatched with a Unit file must
+// publish its plan as a todo list before dispatching work, so the user can
+// see the split instead of watching silent execution. Other operations are
+// unrestricted; executor task sessions are exempt.
+const PLAN_GUARD_UNIT = /docs\/units\//;
+const PLAN_GUARD_DISPATCH_BASH =
+	/\borca\s+(agent\s+launch|worktree\s+create|terminal\s+(create|send))\b/;
+
+export function registerPlanGuard(pi: ExtensionAPI): void {
+	let firstTurn = true;
+	let planRequired = false;
+	let planned = false;
+
+	pi.on("session_start", (_event, ctx) => {
+		planRequired = false;
+		planned = false;
+		firstTurn = !ctx.sessionManager
+			.getBranch()
+			.some((entry) => entry.type === "message" && entry.message.role === "user");
+	});
+
+	pi.on("before_agent_start", (event) => {
+		if (event.messageType !== "user") return;
+		planRequired = firstTurn && PLAN_GUARD_UNIT.test(event.prompt);
+		planned = false;
+		firstTurn = false;
+	});
+
+	pi.on("tool_call", (event) => {
+		if (event.toolName === "todo") {
+			const input = event.input as
+				| { action?: string; tasks?: unknown[]; subject?: string }
+				| undefined;
+			if (input?.action === "create" || input?.tasks?.length || input?.subject) {
+				planned = true;
+			}
+			return;
+		}
+		if (!planRequired || planned) return;
+		const dispatching =
+			event.toolName === "subagent" ||
+			(event.toolName === "bash" &&
+				typeof event.input?.command === "string" &&
+				PLAN_GUARD_DISPATCH_BASH.test(event.input.command));
+		if (!dispatching) return;
+		return {
+			block: true,
+			reason:
+				"先把计划写出来：用 todo 工具建任务清单（拆分、顺序、依赖），再派活。其他操作不受此限。",
+		};
+	});
+}
+
 export default function (pi: ExtensionAPI): void {
 	const leanPi = new Proxy(pi, {
 		get(target, property) {
@@ -393,4 +446,5 @@ export default function (pi: ExtensionAPI): void {
 	});
 
 	todo(leanPi);
+	registerPlanGuard(pi);
 }
