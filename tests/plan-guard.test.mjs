@@ -23,9 +23,16 @@ test("unit session must publish a todo plan before dispatching", () => {
 	assert.equal(h.call("subagent")?.block, true);
 	assert.equal(h.call("bash", { command: "orca worktree create x" })?.block, true);
 	assert.equal(h.call("bash", { command: "orca agent launch --prompt y" })?.block, true);
+	assert.equal(h.call("bash", { command: "orca-ide agent launch --prompt y" })?.block, true);
+	// Dispatch hidden in context-mode execution counts too.
+	assert.equal(h.call("ctx_execute", { language: "shell", code: "orca agent launch --prompt y" })?.block, true);
+	assert.equal(h.call("ctx_batch", { commands: [{ label: "x", command: "orca worktree create x" }] })?.block, true);
+	assert.equal(h.call("ctx_execute", { language: "javascript", code: "console.log(1)" })?.block, undefined);
+	assert.equal(h.call("ctx_search", { queries: ["orca agent launch"] })?.block, undefined);
 	h.call("todo", { action: "create", tasks: [{ subject: "拆分" }] });
 	assert.equal(h.call("subagent")?.block, undefined);
 	assert.equal(h.call("bash", { command: "orca worktree create x" })?.block, undefined);
+	assert.equal(h.call("ctx_execute", { language: "shell", code: "orca agent launch --prompt y" })?.block, undefined);
 });
 
 test("task sessions and later turns are exempt", () => {

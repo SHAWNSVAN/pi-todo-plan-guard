@@ -317,7 +317,17 @@ function handleShortcut(
 // unrestricted; executor task sessions are exempt.
 const PLAN_GUARD_UNIT = /docs\/units\//;
 const PLAN_GUARD_DISPATCH_BASH =
-	/\borca\s+(agent\s+launch|worktree\s+create|terminal\s+(create|send))\b/;
+	/\borca(?:-ide)?\s+(agent\s+launch|worktree\s+create|terminal\s+(create|send))\b/;
+// context-mode execution tools run code/commands too, and its routing pushes
+// shell work into them instead of bash, so dispatch hidden in ctx code must
+// count as dispatch. Scanning the whole input may false-positive on code
+// that merely mentions a dispatch command; pre-plan that cost is trivial.
+const PLAN_GUARD_CTX_EXECUTE = new Set([
+	"ctx_execute",
+	"ctx_batch",
+	"ctx_batch_execute",
+	"ctx_execute_file",
+]);
 
 export function registerPlanGuard(pi: ExtensionAPI): void {
 	let firstTurn = true;
@@ -354,7 +364,9 @@ export function registerPlanGuard(pi: ExtensionAPI): void {
 			event.toolName === "subagent" ||
 			(event.toolName === "bash" &&
 				typeof event.input?.command === "string" &&
-				PLAN_GUARD_DISPATCH_BASH.test(event.input.command));
+				PLAN_GUARD_DISPATCH_BASH.test(event.input.command)) ||
+			(PLAN_GUARD_CTX_EXECUTE.has(event.toolName) &&
+				PLAN_GUARD_DISPATCH_BASH.test(JSON.stringify(event.input ?? {})));
 		if (!dispatching) return;
 		return {
 			block: true,
