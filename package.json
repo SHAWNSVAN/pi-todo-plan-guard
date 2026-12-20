@@ -1,5 +1,5 @@
 {
-  "name": "rpiv-todo-lean",
+  "name": "@shawn-svan/pi-todo-plan-guard",
   "version": "2.16.0",
   "type": "module",
   "description": "Lean Pi version of rpiv-todo: the same todo tracking with a much shorter tool prompt.",
@@ -10,11 +10,11 @@
   "author": "kunkun9527",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SHAWNSVAN/rpiv-todo-lean.git"
+    "url": "git+https://github.com/SHAWNSVAN/pi-todo-plan-guard.git"
   },
-  "homepage": "https://github.com/SHAWNSVAN/rpiv-todo-lean#readme",
+  "homepage": "https://github.com/SHAWNSVAN/pi-todo-plan-guard#readme",
   "bugs": {
-    "url": "https://github.com/SHAWNSVAN/rpiv-todo-lean/issues"
+    "url": "https://github.com/SHAWNSVAN/pi-todo-plan-guard/issues"
   },
   "keywords": [
     "pi-package",
@@ -26,6 +26,7 @@
   "files": [
     "index.ts",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE"
   ],
   "engines": {
@@ -57,6 +58,5 @@
     "extensions": [
       "./index.ts"
     ]
-  },
-  "private": true
+  }
 }

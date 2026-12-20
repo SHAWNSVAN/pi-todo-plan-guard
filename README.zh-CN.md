@@ -16,7 +16,7 @@
 安装 npm 包：
 
 ```bash
-pi install npm:@shawsvan/pi-todo-plan-guard
+pi install npm:@shawn-svan/pi-todo-plan-guard
 ```
 
 或直接从 GitHub 安装：

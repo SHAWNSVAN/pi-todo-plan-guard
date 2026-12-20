@@ -16,7 +16,7 @@ A Pi task-tracking extension with a compact model-facing prompt and a guard that
 Install the npm package:
 
 ```bash
-pi install npm:@shawsvan/pi-todo-plan-guard
+pi install npm:@shawn-svan/pi-todo-plan-guard
 ```
 
 Or install directly from GitHub:
