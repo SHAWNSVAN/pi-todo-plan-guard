@@ -311,67 +311,25 @@ function handleShortcut(
 	}
 }
 
-// Plan guard (personal): an orchestrator dispatched with a Unit file must
-// publish its plan as a todo list before dispatching work, so the user can
-// see the split instead of watching silent execution. Other operations are
-// unrestricted; executor task sessions are exempt.
-const PLAN_GUARD_UNIT = /docs\/units\//;
-const PLAN_GUARD_DISPATCH_BASH =
-	/\borca(?:-ide)?\s+(agent\s+launch|worktree\s+create|terminal\s+(create|send))\b/;
-// context-mode execution tools run code/commands too, and its routing pushes
-// shell work into them instead of bash, so dispatch hidden in ctx code must
-// count as dispatch. Scanning the whole input may false-positive on code
-// that merely mentions a dispatch command; pre-plan that cost is trivial.
-const PLAN_GUARD_CTX_EXECUTE = new Set([
-	"ctx_execute",
-	"ctx_batch",
-	"ctx_batch_execute",
-	"ctx_execute_file",
-]);
+// Invariant: subagents may be dispatched only after the session has a todo
+// plan, and the plan guard must not depend on project files or dispatch
+// commands. Other tools and non-dispatch subagent operations stay unrestricted.
+const SUBAGENT_NON_DISPATCH_OPS = new Set(["result", "steer", "help"]);
+
+function isSubagentDispatch(input: unknown): boolean {
+	if (!input || typeof input !== "object" || Array.isArray(input)) return true;
+	const op = (input as { op?: unknown }).op;
+	return typeof op !== "string" || !SUBAGENT_NON_DISPATCH_OPS.has(op);
+}
 
 export function registerPlanGuard(pi: ExtensionAPI): void {
-	let firstTurn = true;
-	let planRequired = false;
-	let planned = false;
-
-	pi.on("session_start", (_event, ctx) => {
-		planRequired = false;
-		planned = false;
-		firstTurn = !ctx.sessionManager
-			.getBranch()
-			.some((entry) => entry.type === "message" && entry.message.role === "user");
-	});
-
-	pi.on("before_agent_start", (event) => {
-		if (event.messageType !== "user") return;
-		planRequired = firstTurn && PLAN_GUARD_UNIT.test(event.prompt);
-		planned = false;
-		firstTurn = false;
-	});
-
-	pi.on("tool_call", (event) => {
-		if (event.toolName === "todo") {
-			const input = event.input as
-				| { action?: string; tasks?: unknown[]; subject?: string }
-				| undefined;
-			if (input?.action === "create" || input?.tasks?.length || input?.subject) {
-				planned = true;
-			}
-			return;
-		}
-		if (!planRequired || planned) return;
-		const dispatching =
-			event.toolName === "subagent" ||
-			(event.toolName === "bash" &&
-				typeof event.input?.command === "string" &&
-				PLAN_GUARD_DISPATCH_BASH.test(event.input.command)) ||
-			(PLAN_GUARD_CTX_EXECUTE.has(event.toolName) &&
-				PLAN_GUARD_DISPATCH_BASH.test(JSON.stringify(event.input ?? {})));
-		if (!dispatching) return;
+	pi.on("tool_call", (event, ctx) => {
+		if (event.toolName !== "subagent" || !isSubagentDispatch(event.input)) return;
+		if (getState(sid(ctx)).tasks.length > 0) return;
 		return {
 			block: true,
 			reason:
-				"先把计划写出来：用 todo 工具建任务清单（拆分、顺序、依赖），再派活。其他操作不受此限。",
+				"先建计划再派发 subagent：用 todo 工具创建任务清单（拆分、顺序、依赖）。其他操作不受此限。",
 		};
 	});
 }
