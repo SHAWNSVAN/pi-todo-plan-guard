@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Lean Pi version of rpiv-todo: the same todo tracking with a much shorter tool prompt.",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "publishConfig": {
     "access": "public"
   },
