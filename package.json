@@ -1,6 +1,6 @@
 {
   "name": "@shawn-svan/pi-todo-plan-guard",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "description": "Lean Pi version of rpiv-todo: the same todo tracking with a much shorter tool prompt.",
   "license": "SEE LICENSE IN LICENSE",
@@ -24,7 +24,7 @@
     "token-efficient"
   ],
   "files": [
-    "index.ts",
+    ".claude", "index.ts",
     "README.md",
     "README.zh-CN.md",
     "LICENSE"
