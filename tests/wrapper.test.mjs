@@ -55,19 +55,16 @@ test("exposes the native flat schema without verbose field descriptions", () => 
   const { pi, tool } = loadTool();
 
   assert.equal(tool.name, "todo");
-  assert.equal(tool.description, "Task tracker. action is required: create|update|list|get|delete|clear; create needs subject; update/get/delete need id.");
+  assert.equal(tool.description, "Task tracker. action: create|update|list|get|delete|clear; status: pending|in_progress|completed|deleted. update/get/delete need id.");
   assert.equal(tool.promptSnippet, "");
   assert.equal(tool.promptGuidelines.length, 1);
   assert.deepEqual(findDescriptions(tool.parameters), []);
   assert.deepEqual(Object.keys(tool.parameters.properties), [
-    "action", "subject", "description", "activeForm", "status", "blockedBy",
-    "addBlockedBy", "removeBlockedBy", "owner", "metadata", "id", "includeDeleted", "tasks",
+    "action", "id", "status", "subject", "tasks",
   ]);
   assert.deepEqual(tool.parameters.required, ["action"]);
   assert.equal(tool.prepareArguments?.({ subject: "inferred create" }).action, "create");
   assert.equal(tool.prepareArguments?.({ id: 1, status: "completed" }).action, "update");
-  assert.deepEqual(tool.parameters.properties.action.enum, ["create", "update", "list", "get", "delete", "clear"]);
-  assert.deepEqual(tool.parameters.properties.status.enum, ["pending", "in_progress", "completed", "deleted"]);
   assert.equal(pi.commands.some(({ name }) => name === "todos"), true);
   assert.equal(pi.handlers.has("session_start"), true);
   assert.equal(pi.handlers.has("session_compact"), true);
@@ -139,15 +136,9 @@ test("cooperates with collapsed display before registration", () => {
 
 test("stays within a compact model-facing metadata budget", () => {
   const { tool } = loadTool();
-  const metadata = JSON.stringify({
-    name: tool.name,
-    description: tool.description,
-    parameters: tool.parameters,
-    promptSnippet: tool.promptSnippet,
-    promptGuidelines: tool.promptGuidelines,
-  });
+  const schema = JSON.stringify({ description: tool.description, parameters: tool.parameters });
 
-  assert.ok(metadata.length <= 1500, `metadata is ${metadata.length} chars`);
+  assert.ok(schema.length <= 500, `todo schema metadata is ${schema.length} chars`);
 });
 
 test("prepareArguments infers get only for a bare id and never infers destructive or list actions", async () => {

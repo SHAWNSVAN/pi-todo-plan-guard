@@ -25,11 +25,31 @@ function decorateWithCollapsedDisplay<T extends CollapsedDisplayTool>(tool: T): 
 		: tool;
 }
 
-const TOOL_DESCRIPTION = "Task tracker. action is required: create|update|list|get|delete|clear; create needs subject; update/get/delete need id.";
+const TOOL_DESCRIPTION =
+	"Task tracker. action: create|update|list|get|delete|clear; status: pending|in_progress|completed|deleted. update/get/delete need id.";
 const PROMPT_SNIPPET = "";
 const PROMPT_GUIDELINES = [
-	"todo: Use for multi-step tasks; set each step in_progress before starting it and completed as soon as it finishes, one at a time, never batched at the end. update needs changed fields; list accepts status/includeDeleted; clear removes all; create supports blockedBy or a tasks[] batch; update supports addBlockedBy/removeBlockedBy.",
+	"todo: Use for multi-step tasks; set each step in_progress before starting it and completed as soon as it finishes, one at a time, never batched at the end. update needs changed fields; delete needs id; create accepts a tasks[] batch.",
 ];
+
+const COMPACT_TODO_PARAMETERS = {
+	type: "object",
+	properties: {
+		action: { type: "string" },
+		id: { type: "number" },
+		status: { type: "string" },
+		subject: { type: "string" },
+		tasks: {
+			type: "array",
+			items: {
+				type: "object",
+				properties: { subject: { type: "string" }, status: { type: "string" } },
+				required: ["subject"],
+			},
+		},
+	},
+	required: ["action"],
+} as const;
 
 function prepareTodoArguments(args: unknown): unknown {
 	if (!args || typeof args !== "object" || Array.isArray(args)) return args;
@@ -58,15 +78,6 @@ function withHostPlan(result: any, params: unknown, ctx: ExtensionContext): any 
 		.map((task: any) => `- [${HOST_PLAN_MARKS[task.status]}] ${String(task.subject).replace(/\s+/g, " ").trim()}`);
 	if (lines.length === 0) return result;
 	return { ...result, content: [...result.content, { type: "text", text: `Plan:\n${lines.join("\n")}` }] };
-}
-
-function removeSchemaDescriptions(value: unknown, seen = new Set<object>(), isPropertiesMap = false): void {
-	if (value === null || typeof value !== "object" || seen.has(value)) return;
-	seen.add(value);
-	if (!isPropertiesMap) delete (value as Record<string, unknown>).description;
-	for (const [key, child] of Object.entries(value)) {
-		removeSchemaDescriptions(child, seen, key === "properties");
-	}
 }
 
 function isStaleCtxError(e: unknown): boolean {
@@ -340,10 +351,10 @@ export default function (pi: ExtensionAPI): void {
 			if (property === "registerTool") {
 				return (tool: Parameters<ExtensionAPI["registerTool"]>[0]) => {
 					if (tool.name === "todo") {
-						removeSchemaDescriptions(tool.parameters);
 						return target.registerTool(decorateWithCollapsedDisplay({
 							...tool,
 							description: TOOL_DESCRIPTION,
+							parameters: COMPACT_TODO_PARAMETERS as never,
 							promptSnippet: PROMPT_SNIPPET,
 							promptGuidelines: PROMPT_GUIDELINES,
 							prepareArguments: (args) => prepareTodoArguments(tool.prepareArguments?.(args) ?? args) as never,
