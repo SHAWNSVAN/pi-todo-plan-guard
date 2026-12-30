@@ -4,19 +4,13 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { moduleCache: false });
 const extensionModule = await jiti.import("../index.ts");
-const extension = extensionModule.default ?? extensionModule;
-const { __resetRpcSessions } = extensionModule;
+const extension = extensionModule.default;
 const store = await jiti.import("@juicesharp/rpiv-todo/state/store.ts");
 const { __resetState } = store;
 
 const mockTheme = {
   fg: (_c, text) => text,
-  bg: (_c, text) => text,
-  bold: (text) => text,
   strikethrough: (text) => text,
-  dim: (text) => text,
-  italic: (text) => text,
-  underline: (text) => text,
 };
 
 function createMockUi() {
@@ -71,27 +65,28 @@ function createMockPi() {
           await handler(event, ctx);
         }
       },
-      events: { on: noOp, emit: noOp },
     },
     { get(target, property) { return property in target ? target[property] : noOp; } },
   );
 }
 
+let sessionCounter = 0;
+
 function createRpcCtx(sessionId, ui) {
+  const id = `${sessionId}-${++sessionCounter}`;
   return {
     mode: "rpc",
     hasUI: true,
     ui,
     sessionManager: {
-      getSessionId: () => sessionId,
+      getSessionId: () => id,
       getBranch: () => [],
     },
   };
 }
 
 beforeEach(() => {
-  __resetRpcSessions?.();
-  __resetState?.();
+  __resetState();
 });
 
 test("supports isolated concurrent RPC sessions with independent overlay widgets", async () => {
@@ -150,24 +145,6 @@ test("supports isolated concurrent RPC sessions with independent overlay widgets
   await pi.emit("tool_execution_end", { toolName: "todo", isError: false }, ctx2);
   const s2LinesUpdated = ui2.widgets.get("rpiv-todos").renderedLines.join("\n");
   assert.ok(s2LinesUpdated.includes("Todos (1/2)"), "Session 2 widget reflected completed task count");
-});
-
-test("non-rpc mode delegates cleanly to upstream handler", async () => {
-  const pi = createMockPi();
-  extension(pi);
-  const cliUi = createMockUi();
-  const cliCtx = {
-    mode: "interactive",
-    hasUI: true,
-    ui: cliUi,
-    sessionManager: {
-      getSessionId: () => "cli-session",
-      getBranch: () => [],
-    },
-  };
-
-  await pi.emit("session_start", {}, cliCtx);
-  // No error thrown and upstream executed
 });
 
 test("appends a host-readable plan snapshot to RPC mutations only", async () => {

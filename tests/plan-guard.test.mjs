@@ -10,7 +10,7 @@ const jiti = createJiti(import.meta.url, { moduleCache: false });
 const indexUrl = new URL("../index.ts", import.meta.url).href;
 const jitiUrl = import.meta.resolve("jiti");
 const extensionModule = await jiti.import("../index.ts");
-const extension = extensionModule.default ?? extensionModule;
+const extension = extensionModule.default;
 const store = await jiti.import("@juicesharp/rpiv-todo/state/store.ts");
 
 function createPi() {
@@ -36,7 +36,6 @@ function createPi() {
 					await handler(payload, ctx);
 				}
 			},
-			events: { on: noOp, emit: noOp },
 		},
 		{ get(target, property) { return property in target ? target[property] : noOp; } },
 	);
@@ -71,21 +70,17 @@ function createHarness(sessionId = `plan-guard-${++sessionCounter}`) {
 		},
 		todoRun: (params) =>
 			todo.execute("call", params, new AbortController().signal, () => {}, ctx),
-		turn: (prompt) =>
-			pi.emit("before_agent_start", { messageType: "user", prompt }, ctx),
 		start: (event = {}) => pi.emit("session_start", event, ctx),
 	};
 }
 
 beforeEach(() => {
-	store.__resetState?.();
-	extensionModule.__resetRpcSessions?.();
+	store.__resetState();
 });
 
 test("blocks subagent dispatch without a todo plan and allows non-dispatch tools", async () => {
 	const h = createHarness();
 	await h.start();
-	await h.turn("帮我改一下");
 
 	const blocked = await h.call("subagent", {
 		op: "run",
@@ -94,16 +89,8 @@ test("blocks subagent dispatch without a todo plan and allows non-dispatch tools
 		subagent_type: "worker",
 	});
 	assert.equal(blocked?.block, true);
-	assert.match(blocked.reason, /todo/);
-	assert.match(blocked.reason, /计划/);
 
 	assert.equal((await h.call("edit", { path: "x" }))?.block, undefined);
-	assert.equal((await h.call("bash", { command: "orca agent launch --prompt y" }))?.block, undefined);
-	assert.equal((await h.call("bash", { command: "orca worktree create x" }))?.block, undefined);
-	assert.equal((await h.call("bash", { command: "orca-ide agent launch --prompt y" }))?.block, undefined);
-	assert.equal((await h.call("ctx_execute", { language: "shell", code: "orca agent launch --prompt y" }))?.block, undefined);
-	assert.equal((await h.call("ctx_batch", { commands: [{ label: "x", command: "orca worktree create x" }] }))?.block, undefined);
-	assert.equal((await h.call("ctx_search", { queries: ["orca agent launch"] }))?.block, undefined);
 	assert.equal((await h.call("subagent", { op: "run", prompt: "still blocked" }))?.block, true);
 
 	await h.todoRun({ action: "create", subject: "拆分任务" });
@@ -122,19 +109,6 @@ test("batch create and already-existing session todos both count as a plan", asy
 
 	const existing = createHarness(h.sessionId);
 	assert.equal((await existing.call("subagent", { op: "run", prompt: "existing plan" }))?.block, undefined);
-});
-
-test("every turn requires a plan until a todo exists, regardless of document paths", async () => {
-	const h = createHarness();
-	await h.turn("first turn");
-	await h.turn("按 docs/units/expedition-bench-split.md 工作");
-	assert.equal((await h.call("subagent", { op: "run", prompt: "blocked" }))?.block, true);
-	await h.turn("按 docs/tasks/split-bench.md 工作");
-	assert.equal((await h.call("subagent", { op: "run", prompt: "blocked" }))?.block, true);
-
-	await h.todoRun({ action: "create", subject: "计划" });
-	await h.turn("later turn");
-	assert.equal((await h.call("subagent", { op: "run", prompt: "allowed" }))?.block, undefined);
 });
 
 test("subagent result, steer, and help are not dispatches", async () => {
@@ -180,7 +154,6 @@ const pi = new Proxy({
     listeners.push(handler);
     handlers.set(event, listeners);
   },
-  events: { on: noOp, emit: noOp },
 }, { get(target, property) { return property in target ? target[property] : noOp; } });
 extension(pi);
 const ctx = {

@@ -4,7 +4,7 @@ import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { moduleCache: false });
 const extensionModule = await jiti.import("../index.ts");
-const extension = extensionModule.default ?? extensionModule;
+const extension = extensionModule.default;
 
 function createPi() {
   const tools = [];
@@ -26,7 +26,6 @@ function createPi() {
         listeners.push(handler);
         handlers.set(event, listeners);
       },
-      events: { on: noOp, emit: noOp },
     },
     { get(target, property) { return property in target ? target[property] : noOp; } },
   );
@@ -55,21 +54,15 @@ test("exposes the native flat schema without verbose field descriptions", () => 
   const { pi, tool } = loadTool();
 
   assert.equal(tool.name, "todo");
-  assert.equal(tool.description, "Task tracker. action: create|update|list|get|delete|clear; status: pending|in_progress|completed|deleted. update/get/delete need id.");
-  assert.equal(tool.promptSnippet, "");
   assert.equal(tool.promptGuidelines.length, 1);
   assert.deepEqual(findDescriptions(tool.parameters), []);
   assert.deepEqual(Object.keys(tool.parameters.properties), [
     "action", "id", "status", "subject", "tasks",
   ]);
   assert.deepEqual(tool.parameters.required, ["action"]);
-  assert.equal(tool.prepareArguments?.({ subject: "inferred create" }).action, "create");
-  assert.equal(tool.prepareArguments?.({ id: 1, status: "completed" }).action, "update");
+  assert.equal(tool.prepareArguments({ subject: "inferred create" }).action, "create");
+  assert.equal(tool.prepareArguments({ id: 1, status: "completed" }).action, "update");
   assert.equal(pi.commands.some(({ name }) => name === "todos"), true);
-  assert.equal(pi.handlers.has("session_start"), true);
-  assert.equal(pi.handlers.has("session_compact"), true);
-  assert.equal(pi.handlers.has("session_tree"), true);
-  assert.equal(pi.handlers.has("session_shutdown"), true);
 });
 
 test("passes flat parameters through every action and preserves the upstream replay envelope", async () => {

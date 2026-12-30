@@ -85,17 +85,11 @@ function isStaleCtxError(e: unknown): boolean {
 }
 
 interface RpcSessionEntry {
-	sessionId: string;
 	uiCtx: ExtensionUIContext | undefined;
 	overlay: TodoOverlay;
-	generation: number;
 }
 
 const rpcSessions = new Map<string, RpcSessionEntry>();
-
-export function __resetRpcSessions(): void {
-	rpcSessions.clear();
-}
 
 function createRpcSessionOverlay(sessionId: string): TodoOverlay {
 	const overlay = new TodoOverlay();
@@ -132,10 +126,8 @@ function getOrCreateRpcEntry(id: string, ctx: ExtensionContext): RpcSessionEntry
 	let entry = rpcSessions.get(id);
 	if (!entry) {
 		entry = {
-			sessionId: id,
 			uiCtx: ctx.ui,
 			overlay: createRpcSessionOverlay(id),
-			generation: 0,
 		};
 		rpcSessions.set(id, entry);
 	}
@@ -170,7 +162,6 @@ async function handleSessionStart(
 	const entry = getOrCreateRpcEntry(id, ctx);
 	entry.overlay.setUICtx(ctx.ui);
 	entry.overlay.resetCompletedDisplayState();
-	entry.generation++;
 	entry.overlay.update();
 }
 
@@ -333,7 +324,7 @@ function isSubagentDispatch(input: unknown): boolean {
 	return typeof op !== "string" || !SUBAGENT_NON_DISPATCH_OPS.has(op);
 }
 
-export function registerPlanGuard(pi: ExtensionAPI): void {
+function registerPlanGuard(pi: ExtensionAPI): void {
 	pi.on("tool_call", (event, ctx) => {
 		if (event.toolName !== "subagent" || !isSubagentDispatch(event.input)) return;
 		if (getState(sid(ctx)).tasks.length > 0) return;
