@@ -1,0 +1,442 @@
+{
+  "scenario": "bug-patrol-#7-real-rpc-host",
+  "baselineSha": "d9266e83b16e77f8886d73509c579024920f1613",
+  "evidenceType": "real-pi-rpc-host",
+  "cli": "/Users/svan/1developspace/pi-extensions/pi-todo-plan-guard/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js",
+  "isolatedTempDir": true,
+  "stderr": "",
+  "stateResponse": {
+    "model": {
+      "id": "mock-model",
+      "name": "mock-model",
+      "api": "openai-completions",
+      "provider": "mock",
+      "baseUrl": "http://127.0.0.1:60310/v1",
+      "reasoning": false,
+      "input": [
+        "text"
+      ],
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "contextWindow": 128000,
+      "maxTokens": 16384
+    },
+    "thinkingLevel": "off",
+    "isStreaming": false,
+    "isCompacting": false,
+    "steeringMode": "one-at-a-time",
+    "followUpMode": "one-at-a-time",
+    "sessionId": "01a2d287-34a4-7539-91c9-e37a43b91f8f",
+    "autoCompactionEnabled": true,
+    "messageCount": 37,
+    "pendingMessageCount": 0
+  },
+  "modelRequestCount": 18,
+  "steps": [
+    {
+      "step": 1,
+      "name": "success-create-batch",
+      "params": {
+        "action": "create",
+        "tasks": [
+          {
+            "subject": "Alpha"
+          },
+          {
+            "subject": "Beta"
+          }
+        ]
+      },
+      "uiWidgetEvents": [],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Created #1: Alpha (pending)\nCreated #2: Beta (pending)"
+            },
+            {
+              "type": "text",
+              "text": "Plan:\n- [ ] Alpha\n- [ ] Beta"
+            }
+          ],
+          "details": {
+            "action": "create",
+            "params": {
+              "action": "create",
+              "tasks": [
+                {
+                  "subject": "Alpha"
+                },
+                {
+                  "subject": "Beta"
+                }
+              ]
+            },
+            "tasks": [
+              {
+                "id": 1,
+                "subject": "Alpha",
+                "status": "pending"
+              },
+              {
+                "id": 2,
+                "subject": "Beta",
+                "status": "pending"
+              }
+            ],
+            "nextId": 3
+          }
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "name": "clear",
+      "params": {
+        "action": "clear"
+      },
+      "uiWidgetEvents": [
+        {
+          "step": 2,
+          "widgetKey": "rpiv-todos",
+          "widgetLines": null,
+          "hasWidgetLines": false
+        }
+      ],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Cleared 2 tasks"
+            }
+          ],
+          "details": {
+            "action": "clear",
+            "params": {
+              "action": "clear"
+            },
+            "tasks": [],
+            "nextId": 1
+          }
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "name": "success-create-after-clear",
+      "params": {
+        "action": "create",
+        "subject": "Gamma"
+      },
+      "uiWidgetEvents": [],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Created #1: Gamma (pending)"
+            },
+            {
+              "type": "text",
+              "text": "Plan:\n- [ ] Gamma"
+            }
+          ],
+          "details": {
+            "action": "create",
+            "params": {
+              "action": "create",
+              "subject": "Gamma"
+            },
+            "tasks": [
+              {
+                "id": 1,
+                "subject": "Gamma",
+                "status": "pending"
+              }
+            ],
+            "nextId": 2
+          }
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "name": "delete-to-empty",
+      "params": {
+        "action": "delete",
+        "id": 1
+      },
+      "uiWidgetEvents": [
+        {
+          "step": 4,
+          "widgetKey": "rpiv-todos",
+          "widgetLines": null,
+          "hasWidgetLines": false
+        }
+      ],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Deleted #1: Gamma"
+            }
+          ],
+          "details": {
+            "action": "delete",
+            "params": {
+              "action": "delete",
+              "id": 1
+            },
+            "tasks": [
+              {
+                "id": 1,
+                "subject": "Gamma",
+                "status": "deleted"
+              }
+            ],
+            "nextId": 2
+          }
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "name": "clear-tombstone",
+      "params": {
+        "action": "clear"
+      },
+      "uiWidgetEvents": [],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Cleared 1 tasks"
+            }
+          ],
+          "details": {
+            "action": "clear",
+            "params": {
+              "action": "clear"
+            },
+            "tasks": [],
+            "nextId": 1
+          }
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "name": "failed-mutation-empty-state",
+      "params": {
+        "action": "update",
+        "id": 99,
+        "status": "completed"
+      },
+      "uiWidgetEvents": [],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Error: #99 not found"
+            }
+          ],
+          "details": {
+            "action": "update",
+            "params": {
+              "action": "update",
+              "id": 99,
+              "status": "completed"
+            },
+            "tasks": [],
+            "nextId": 1,
+            "error": "#99 not found"
+          }
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "name": "success-create-before-failed",
+      "params": {
+        "action": "create",
+        "subject": "Delta"
+      },
+      "uiWidgetEvents": [],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Created #1: Delta (pending)"
+            },
+            {
+              "type": "text",
+              "text": "Plan:\n- [ ] Delta"
+            }
+          ],
+          "details": {
+            "action": "create",
+            "params": {
+              "action": "create",
+              "subject": "Delta"
+            },
+            "tasks": [
+              {
+                "id": 1,
+                "subject": "Delta",
+                "status": "pending"
+              }
+            ],
+            "nextId": 2
+          }
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "name": "failed-mutation-with-live-plan",
+      "params": {
+        "action": "update",
+        "id": 99,
+        "status": "completed"
+      },
+      "uiWidgetEvents": [],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Error: #99 not found"
+            },
+            {
+              "type": "text",
+              "text": "Plan:\n- [ ] Delta"
+            }
+          ],
+          "details": {
+            "action": "update",
+            "params": {
+              "action": "update",
+              "id": 99,
+              "status": "completed"
+            },
+            "tasks": [
+              {
+                "id": 1,
+                "subject": "Delta",
+                "status": "pending"
+              }
+            ],
+            "nextId": 2,
+            "error": "#99 not found"
+          }
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "name": "success-update-control",
+      "params": {
+        "action": "update",
+        "id": 1,
+        "status": "completed"
+      },
+      "uiWidgetEvents": [],
+      "toolExecutionEndCount": 1,
+      "toolResults": [
+        {
+          "toolName": "todo",
+          "isError": false,
+          "content": [
+            {
+              "type": "text",
+              "text": "Updated #1 (pending → completed)"
+            },
+            {
+              "type": "text",
+              "text": "Plan:\n- [x] Delta"
+            }
+          ],
+          "details": {
+            "action": "update",
+            "params": {
+              "action": "update",
+              "id": 1,
+              "status": "completed"
+            },
+            "tasks": [
+              {
+                "id": 1,
+                "subject": "Delta",
+                "status": "completed"
+              }
+            ],
+            "nextId": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiWidgetEvents": [
+    {
+      "step": 2,
+      "widgetKey": "rpiv-todos",
+      "widgetLines": null,
+      "hasWidgetLines": false
+    },
+    {
+      "step": 4,
+      "widgetKey": "rpiv-todos",
+      "widgetLines": null,
+      "hasWidgetLines": false
+    }
+  ],
+  "rpcEventTypes": {
+    "response": 10,
+    "agent_start": 9,
+    "turn_start": 18,
+    "message_start": 37,
+    "message_end": 37,
+    "message_update": 54,
+    "tool_execution_start": 9,
+    "entry_appended": 7,
+    "tool_execution_end": 9,
+    "turn_end": 18,
+    "agent_end": 9,
+    "agent_settled": 9,
+    "extension_ui_request": 2
+  }
+}

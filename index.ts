@@ -64,20 +64,26 @@ function prepareTodoArguments(args: unknown): unknown {
 	return input;
 }
 
-const HOST_PLAN_ACTIONS = new Set(["create", "update", "delete"]);
+const HOST_PLAN_ACTIONS = new Set(["create", "update", "delete", "clear"]);
 const HOST_PLAN_MARKS: Record<string, string> = { pending: " ", in_progress: "in_progress", completed: "x" };
 
 // Codex Desktop via codexhost drops custom widgets, but turns a todo tool result's
 // `- [status] step` lines into its native plan panel. Append the full snapshot after
 // mutations in RPC mode only, so TUI output and model tokens stay unchanged there.
+// Failed operations surface `isError` instead of a snapshot, including when live tasks
+// exist; an empty plan still emits `Plan:` so hosts can clear their previous panel.
 function withHostPlan(result: any, params: unknown, ctx: ExtensionContext): any {
-	if (ctx?.mode !== "rpc" || !HOST_PLAN_ACTIONS.has((params as { action?: string })?.action ?? "")) return result;
+	if (ctx?.mode !== "rpc") return result;
+	if (result?.isError === true || typeof result?.details?.error === "string") {
+		return { ...result, isError: true };
+	}
+	if (!HOST_PLAN_ACTIONS.has((params as { action?: string })?.action ?? "")) return result;
 	if (!Array.isArray(result?.content)) return result;
 	const lines = getState(sid(ctx)).tasks
 		.filter((task: any) => task.status in HOST_PLAN_MARKS)
 		.map((task: any) => `- [${HOST_PLAN_MARKS[task.status]}] ${String(task.subject).replace(/\s+/g, " ").trim()}`);
-	if (lines.length === 0) return result;
-	return { ...result, content: [...result.content, { type: "text", text: `Plan:\n${lines.join("\n")}` }] };
+	const text = lines.length === 0 ? "Plan:" : `Plan:\n${lines.join("\n")}`;
+	return { ...result, content: [...result.content, { type: "text", text }] };
 }
 
 function isStaleCtxError(e: unknown): boolean {

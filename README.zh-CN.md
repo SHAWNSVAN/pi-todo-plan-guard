@@ -9,7 +9,7 @@
 - **精简的任务跟踪。** 保留上游 `todo` 引擎，支持创建、查看、更新、删除和清空任务，包括状态流转、依赖关系、元数据、批量创建、会话回放和任务浮层 UI。
 - **Subagent 计划护栏。** 在当前会话至少有一条 todo 之前，阻止 `subagent` 派发调用；`result`、`steer` 和 `help` 操作不受限制。护栏不检查提示词或文档路径，也不限制其他工具。
 - **安全补全 `action`。** 已显式提供的 `action` 永远不会被改写。省略 `action` 时，`id` 加可变字段会补全为 `update`，否则字符串 `subject` 会补全为 `create`，单独的 `id` 或 `id` 加 `includeDeleted` 会补全为 `get`。绝不猜测 `delete`、`clear` 或 `list`；有歧义的输入保持原样，仍会在校验时失败。
-- **RPC 计划面板。** RPC 模式下，`create`、`update` 和 `delete` 的结果会在存在可显示任务时追加当前未删除计划的 `Plan:` 清单，供 codexhost（Codex Desktop）等宿主显示原生计划面板。交互模式的输出不变。
+- **RPC 计划面板。** RPC 模式下，成功的 `create`、`update`、`delete` 和 `clear` 结果会追加当前未删除计划的 `Plan:` 清单，计划清空时追加空的 `Plan:` 快照，供 codexhost（Codex Desktop）等宿主更新或清空原生计划面板。失败的操作返回 `isError` 且不追加快照。交互模式的输出不变。
 
 ## 安装
 

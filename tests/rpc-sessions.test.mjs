@@ -171,3 +171,87 @@ test("appends a host-readable plan snapshot to RPC mutations only", async () => 
   const cli = await run({ action: "create", subject: "CLI task" }, cliCtx);
   assert.ok(!texts(cli).some((text) => text.startsWith("Plan:")), "non-RPC output is unchanged");
 });
+
+test("emits an explicit empty Plan snapshot when clear or delete empties the plan", async () => {
+  const pi = createMockPi();
+  extension(pi);
+  const tool = pi.tools.find((t) => t.name === "todo");
+  const signal = new AbortController().signal;
+  const run = (params, ctx) => tool.execute("call", params, signal, () => {}, ctx);
+  const texts = (result) => result.content.map((part) => part.text);
+  const rpcCtx = createRpcCtx("rpc-empty-plan", createMockUi());
+
+  const created = await run({ action: "create", tasks: [{ subject: "One" }, { subject: "Two" }] }, rpcCtx);
+  assert.deepEqual(texts(created).at(-1), "Plan:\n- [ ] One\n- [ ] Two");
+
+  const cleared = await run({ action: "clear" }, rpcCtx);
+  assert.equal(cleared.isError, undefined);
+  assert.equal(texts(cleared).at(-1), "Plan:", "clear must emit an explicit empty snapshot");
+
+  await run({ action: "create", subject: "Last" }, rpcCtx);
+  const deletedLast = await run({ action: "delete", id: 1 }, rpcCtx);
+  assert.equal(deletedLast.isError, undefined);
+  assert.equal(texts(deletedLast).at(-1), "Plan:", "deleting the last live task must emit an explicit empty snapshot");
+
+  const recreated = await run({ action: "create", tasks: [{ subject: "A" }, { subject: "B" }] }, rpcCtx);
+  assert.equal(recreated.details.nextId - 1, 3);
+  const deletedOne = await run({ action: "delete", id: 2 }, rpcCtx);
+  assert.equal(texts(deletedOne).at(-1), "Plan:\n- [ ] B");
+});
+
+test("marks RPC failures with isError and appends no Plan snapshot", async () => {
+  const pi = createMockPi();
+  extension(pi);
+  const tool = pi.tools.find((t) => t.name === "todo");
+  const signal = new AbortController().signal;
+  const run = (params, ctx) => tool.execute("call", params, signal, () => {}, ctx);
+  const texts = (result) => result.content.map((part) => part.text);
+  const rpcCtx = createRpcCtx("rpc-failure", createMockUi());
+
+  const emptyFailure = await run({ action: "update", id: 99, status: "completed" }, rpcCtx);
+  assert.equal(emptyFailure.isError, true);
+  assert.equal(emptyFailure.details.error, "#99 not found");
+  assert.ok(!texts(emptyFailure).some((text) => text.startsWith("Plan:")));
+
+  const live = await run({ action: "create", subject: "Delta" }, rpcCtx);
+  assert.equal(texts(live).at(-1), "Plan:\n- [ ] Delta");
+
+  for (const params of [
+    { action: "update", id: 99, status: "completed" },
+    { action: "delete", id: 99 },
+    { action: "create", subject: "   " },
+  ]) {
+    const failed = await run(params, rpcCtx);
+    assert.equal(failed.isError, true, `expected isError for ${JSON.stringify(params)}`);
+    assert.ok(failed.details.error, "failure keeps details.error");
+    assert.ok(!texts(failed).some((text) => text.startsWith("Plan:")), "failure must not append a Plan snapshot");
+  }
+
+  const afterFailure = await run({ action: "update", id: 1, status: "completed" }, rpcCtx);
+  assert.equal(afterFailure.isError, undefined);
+  assert.equal(texts(afterFailure).at(-1), "Plan:\n- [x] Delta");
+});
+
+test("keeps non-RPC failure results and plan output unchanged", async () => {
+  const pi = createMockPi();
+  extension(pi);
+  const tool = pi.tools.find((t) => t.name === "todo");
+  const signal = new AbortController().signal;
+  const run = (params, ctx) => tool.execute("call", params, signal, () => {}, ctx);
+  const texts = (result) => result.content.map((part) => part.text);
+  const cliCtx = {
+    mode: "interactive",
+    hasUI: false,
+    sessionManager: { getSessionId: () => "cli-failure", getBranch: () => [] },
+  };
+
+  await run({ action: "create", subject: "CLI task" }, cliCtx);
+  const failed = await run({ action: "update", id: 99, status: "completed" }, cliCtx);
+  assert.equal(failed.isError, undefined);
+  assert.equal(failed.details.error, "#99 not found");
+  assert.ok(!texts(failed).some((text) => text.startsWith("Plan:")));
+
+  const cleared = await run({ action: "clear" }, cliCtx);
+  assert.equal(cleared.isError, undefined);
+  assert.ok(!texts(cleared).some((text) => text.startsWith("Plan:")));
+});

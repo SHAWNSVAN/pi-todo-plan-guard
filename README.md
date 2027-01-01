@@ -9,7 +9,7 @@ A Pi task-tracking extension with a compact model-facing prompt and a guard that
 - **Compact task tracking.** Keeps the upstream `todo` engine for creating, listing, getting, updating, deleting, and clearing tasks, including status changes, dependencies, metadata, batch creation, session replay, and the task overlay UI.
 - **Subagent plan guard.** Blocks `subagent` dispatch calls until the current session has at least one todo. The `result`, `steer`, and `help` operations remain allowed. The guard does not inspect prompts or document paths and does not restrict other tools.
 - **Safe `action` inference.** Explicit actions are never rewritten. When `action` is omitted, `id` plus a mutable field is filled as `update`, otherwise a string `subject` is filled as `create`, and a bare `id` or `id` with `includeDeleted` is filled as `get`. It never guesses `delete`, `clear`, or `list`; ambiguous input stays unchanged and still fails validation.
-- **RPC plan panel.** In RPC mode, `create`, `update`, and `delete` results append the current non-deleted plan snapshot as a `Plan:` checklist when one is present, allowing hosts such as Codex Desktop via codexhost to render their native plan panel. Interactive-mode output is unchanged.
+- **RPC plan panel.** In RPC mode, successful `create`, `update`, `delete`, and `clear` results append the current non-deleted plan snapshot as a `Plan:` checklist, or an empty `Plan:` snapshot when the plan is cleared, allowing hosts such as Codex Desktop via codexhost to update or clear their native plan panel. Failed operations return `isError` and append no snapshot. Interactive-mode output is unchanged.
 
 ## Install
 
