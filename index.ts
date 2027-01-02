@@ -322,7 +322,7 @@ function handleShortcut(
 // Invariant: subagents may be dispatched only after the session has a todo
 // plan, and the plan guard must not depend on project files or dispatch
 // commands. Other tools and non-dispatch subagent operations stay unrestricted.
-const SUBAGENT_NON_DISPATCH_OPS = new Set(["result", "steer", "help"]);
+const SUBAGENT_NON_DISPATCH_OPS = new Set(["result", "steer", "reply", "help"]);
 
 function isSubagentDispatch(input: unknown): boolean {
 	if (!input || typeof input !== "object" || Array.isArray(input)) return true;

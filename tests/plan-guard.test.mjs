@@ -111,15 +111,17 @@ test("batch create and already-existing session todos both count as a plan", asy
 	assert.equal((await existing.call("subagent", { op: "run", prompt: "existing plan" }))?.block, undefined);
 });
 
-test("subagent result, steer, and help are not dispatches", async () => {
+test("subagent result, steer, reply, and help are not dispatches", async () => {
 	const h = createHarness();
 	for (const input of [
 		{ op: "result", agent_id: "a" },
 		{ op: "steer", agent_id: "a", message: "continue" },
+		{ op: "reply", agent_id: "a", message: "answer" },
 		{ op: "help", input: "run" },
 	]) {
 		assert.equal((await h.call("subagent", input))?.block, undefined);
 	}
+	assert.equal((await h.call("subagent", { op: "run", prompt: "dispatch" }))?.block, true);
 	assert.equal((await h.call("subagent", { prompt: "run-like without op" }))?.block, true);
 	assert.equal((await h.call("subagent", { subagent_type: "worker" }))?.block, true);
 });
